@@ -1,0 +1,17 @@
+{
+  "accounts": [
+    {
+      "id": "default",
+      "label": "主用户当前账号",
+      "user_id": 0,
+      "account_hash": "",
+      "db_path": "wechat_index.db",
+      "live_file": "/sdcard/Download/DSH-Go/wechat-mcp/pending.json",
+      "trigger_file": "/sdcard/Download/DSH-Go/wechat-mcp/live.trigger",
+      "query_dir": "/sdcard/Download/DSH-Go/wechat-mcp/queries",
+      "export_dir": "/sdcard/Download/DSH-Go/wechat-mcp/exports",
+      "voice_cache": "voice-cache",
+      "aliases": ["main", "me"]
+    }
+  ]
+}

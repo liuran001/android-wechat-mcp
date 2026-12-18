@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Android WeChat chat history",
+    "description": "Read-only Android WeChat history and attachments with near-realtime sync, search, forwarded-record and voice-transcript indexing, document extraction, safe export, offline SILK transcription, and Android user/clone account selection. No hooking, injection, sending, or audio upload."
+  }
+}

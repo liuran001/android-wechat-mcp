@@ -1,0 +1,4 @@
+- insert:
+    - id: android-wechat-setup
+      name: '@local/android-wechat-setup'
+      config: {}

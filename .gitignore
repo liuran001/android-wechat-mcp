@@ -1,0 +1,28 @@
+# Runtime data and secrets
+data/
+.env
+*.env
+accounts.json
+pending.json
+live.trigger
+exports/
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.silk
+*.wav
+*.mp3
+*.m4a
+*.log
+
+# Local runtimes and caches
+.voice-venv/
+voice-venv/
+voice-cache/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+node_modules/
+.DS_Store

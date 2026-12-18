@@ -1,0 +1,19 @@
+{
+  "name": "@local/android-wechat-setup",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DSH-go one-click initializer for Android WeChat MCP.",
+  "type": "module",
+  "exports": {
+    ".": "./index.js"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "index.js"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

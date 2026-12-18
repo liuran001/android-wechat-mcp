@@ -1,0 +1,23 @@
+- insert:
+    - id: android-wechat-mcp
+      name: '@deepseek-ai/dsh-mcp-manager/server'
+      config:
+        serverName: wechat
+        transport: stdio
+        command: /opt/python/bin/python3
+        args:
+          - !!js "dshHomePath('profiles', process.env.DSH_PROFILE || 'web', 'node_modules', '@local/android-wechat-mcp', 'server', 'server.py')"
+        cwd: !!js "dshHomePath('profiles', process.env.DSH_PROFILE || 'web', 'node_modules', '@local/android-wechat-mcp', 'server')"
+        env:
+          WECHAT_DATA_DIR: !!js "dshHomePath('wechat-mcp')"
+          WECHAT_MCP_DB: !!js "dshHomePath('wechat-mcp', 'wechat_index.db')"
+          WECHAT_ACCOUNTS_CONFIG: !!js "dshHomePath('wechat-mcp', 'accounts.json')"
+          WECHAT_VOICE_CACHE: !!js "dshHomePath('wechat-mcp', 'voice-cache')"
+          WECHAT_VOICE_PYTHON: !!js "dshHomePath('wechat-mcp', 'voice-venv', 'bin', 'python')"
+          WECHAT_SHARED_DIR: /sdcard/Download/DSH-Go/wechat-mcp
+          WECHAT_LIVE_FILE: /sdcard/Download/DSH-Go/wechat-mcp/pending.json
+          WECHAT_LIVE_TRIGGER: /sdcard/Download/DSH-Go/wechat-mcp/live.trigger
+          WECHAT_QUERY_DIR: /sdcard/Download/DSH-Go/wechat-mcp/queries
+          WECHAT_AUTO_IMPORT_SECONDS: '2'
+        startupTimeoutMs: 30000
+        toolCallTimeoutMs: 360000
