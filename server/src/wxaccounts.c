@@ -29,6 +29,9 @@ typedef struct {
     char query_dir[PATH_MAX];
     char export_dir[PATH_MAX];
     char label[64];
+    char nickname[256];
+    char wechat_id[256];
+    char wxid[256];
     int openable;
 } Account;
 
@@ -91,6 +94,139 @@ static int add_uin(long long *uins, int *count, long long value) {
     if (*count >= MAX_UINS) return 0;
     uins[(*count)++] = value;
     return 1;
+}
+
+static void json_string(FILE *out, const char *value) {
+    fputc('"', out);
+    for (const unsigned char *p = (const unsigned char *)value; p && *p; ++p) {
+        switch (*p) {
+            case '"': fputs("\\\"", out); break;
+            case '\\': fputs("\\\\", out); break;
+            case '\n': fputs("\\n", out); break;
+            case '\r': fputs("\\r", out); break;
+            case '\t': fputs("\\t", out); break;
+            default:
+                if (*p < 0x20) fprintf(out, "\\u%04x", *p);
+                else fputc(*p, out);
+        }
+    }
+    fputc('"', out);
+}
+
+static int table_has_column(sqlite3 *db, const char *table, const char *column) {
+    char sql[256];
+    snprintf(sql, sizeof(sql), "PRAGMA table_info(%s)", table);
+    sqlite3_stmt *stmt = NULL;
+    int found = 0;
+    if (sqlite3_prepare_v2(db, sql, -1, &stmt, NULL) != SQLITE_OK) return 0;
+    while (sqlite3_step(stmt) == SQLITE_ROW) {
+        const unsigned char *name = sqlite3_column_text(stmt, 1);
+        if (name && strcmp((const char *)name, column) == 0) { found = 1; break; }
+    }
+    sqlite3_finalize(stmt);
+    return found;
+}
+
+static int userinfo_value(sqlite3 *db, int id, char *out, size_t size) {
+    sqlite3_stmt *stmt = NULL;
+    int ok = 0;
+    if (sqlite3_prepare_v2(db, "SELECT value FROM userinfo WHERE id=?", -1, &stmt, NULL) == SQLITE_OK) {
+        sqlite3_bind_int(stmt, 1, id);
+        if (sqlite3_step(stmt) == SQLITE_ROW) {
+            const unsigned char *value = sqlite3_column_text(stmt, 0);
+            if (value) { snprintf(out, size, "%s", (const char *)value); ok = 1; }
+        }
+        sqlite3_finalize(stmt);
+    }
+    return ok;
+}
+
+static int rcontact_lookup(sqlite3 *db, const char *column, const char *value,
+                           char *wxid, size_t wxid_size,
+                           char *alias, size_t alias_size,
+                           char *nickname, size_t nickname_size) {
+    if (!value || !*value) return 0;
+    if (strcmp(column, "username") != 0 && strcmp(column, "alias") != 0) return 0;
+    char sql[256];
+    snprintf(sql, sizeof(sql),
+             "SELECT username,alias,nickname FROM rcontact WHERE %s=? LIMIT 1", column);
+    sqlite3_stmt *stmt = NULL;
+    int ok = 0;
+    if (sqlite3_prepare_v2(db, sql, -1, &stmt, NULL) == SQLITE_OK) {
+        sqlite3_bind_text(stmt, 1, value, -1, SQLITE_TRANSIENT);
+        if (sqlite3_step(stmt) == SQLITE_ROW) {
+            const unsigned char *u = sqlite3_column_text(stmt, 0);
+            const unsigned char *a = sqlite3_column_text(stmt, 1);
+            const unsigned char *n = sqlite3_column_text(stmt, 2);
+            if (u) snprintf(wxid, wxid_size, "%s", (const char *)u);
+            if (a) snprintf(alias, alias_size, "%s", (const char *)a);
+            if (n) snprintf(nickname, nickname_size, "%s", (const char *)n);
+            ok = 1;
+        }
+        sqlite3_finalize(stmt);
+    }
+    return ok;
+}
+
+static void read_profile(const char *source, const char *key, Account *account) {
+    sqlite3 *db = NULL;
+    if (sqlite3_open_v2(source, &db, SQLITE_OPEN_READONLY, NULL) != SQLITE_OK) {
+        if (db) sqlite3_close(db);
+        return;
+    }
+    sqlite3_busy_timeout(db, 5000);
+    sqlite3_key(db, key, (int)strlen(key));
+    sqlite3_exec(db, "PRAGMA cipher_compatibility=1", NULL, NULL, NULL);
+    sqlite3_exec(db, "PRAGMA cipher_page_size=1024", NULL, NULL, NULL);
+    char candidate2[256] = "", candidate3[256] = "", candidate4[256] = "";
+    if (table_has_column(db, "userinfo", "id") && table_has_column(db, "userinfo", "value")) {
+        userinfo_value(db, 2, candidate2, sizeof(candidate2));
+        userinfo_value(db, 3, candidate3, sizeof(candidate3));
+        userinfo_value(db, 4, candidate4, sizeof(candidate4));
+    } else if (table_has_column(db, "userinfo", "username")) {
+        const char *alias_col = table_has_column(db, "userinfo", "alias") ? "alias" : "NULL";
+        const char *nick_col = table_has_column(db, "userinfo", "nickName")
+            ? "nickName" : (table_has_column(db, "userinfo", "nickname") ? "nickname" : "NULL");
+        char sql[256];
+        snprintf(sql, sizeof(sql), "SELECT username,%s,%s FROM userinfo LIMIT 1", alias_col, nick_col);
+        sqlite3_stmt *stmt = NULL;
+        if (sqlite3_prepare_v2(db, sql, -1, &stmt, NULL) == SQLITE_OK) {
+            if (sqlite3_step(stmt) == SQLITE_ROW) {
+                const unsigned char *u = sqlite3_column_text(stmt, 0);
+                const unsigned char *a = sqlite3_column_text(stmt, 1);
+                const unsigned char *n = sqlite3_column_text(stmt, 2);
+                if (u) snprintf(account->wxid, sizeof(account->wxid), "%s", (const char *)u);
+                if (a) snprintf(account->wechat_id, sizeof(account->wechat_id), "%s", (const char *)a);
+                if (n) snprintf(account->nickname, sizeof(account->nickname), "%s", (const char *)n);
+            }
+            sqlite3_finalize(stmt);
+        }
+    }
+    if (candidate2[0] || candidate3[0] || candidate4[0]) {
+        const char *wxid_candidate = NULL;
+        if (strncmp(candidate2, "wxid_", 5) == 0) wxid_candidate = candidate2;
+        else if (strncmp(candidate3, "wxid_", 5) == 0) wxid_candidate = candidate3;
+        if (wxid_candidate) {
+            rcontact_lookup(db, "username", wxid_candidate,
+                            account->wxid, sizeof(account->wxid),
+                            account->wechat_id, sizeof(account->wechat_id),
+                            account->nickname, sizeof(account->nickname));
+        } else if (candidate2[0]) {
+            rcontact_lookup(db, "alias", candidate2,
+                            account->wxid, sizeof(account->wxid),
+                            account->wechat_id, sizeof(account->wechat_id),
+                            account->nickname, sizeof(account->nickname));
+        }
+        if (!account->wechat_id[0]) {
+            if (candidate2[0] && strncmp(candidate2, "wxid_", 5) != 0)
+                snprintf(account->wechat_id, sizeof(account->wechat_id), "%s", candidate2);
+            else if (candidate3[0] && strncmp(candidate3, "wxid_", 5) != 0)
+                snprintf(account->wechat_id, sizeof(account->wechat_id), "%s", candidate3);
+        }
+        if (!account->nickname[0] && candidate4[0])
+            snprintf(account->nickname, sizeof(account->nickname), "%s", candidate4);
+    }
+    sqlite3_close(db);
 }
 
 static void collect_uins(const char *path, long long *uins, int *count) {
@@ -237,8 +373,6 @@ int main(void) {
         }
         char micro[PATH_MAX];
         snprintf(micro, sizeof(micro), "%s/MicroMsg", base);
-        fprintf(stderr, "user=%ld keyinfo=%s uin_candidates=%d\n",
-                uid, imei[0] ? "decoded" : "missing", uin_count);
         DIR *md = opendir(micro);
         if (!md) continue;
         struct dirent *me;
@@ -287,6 +421,7 @@ int main(void) {
                 }
             }
             if (a->openable) write_env(a, key);
+            if (a->openable) read_profile(source, key, a);
             account_count++;
         }
         closedir(md);
@@ -302,10 +437,14 @@ int main(void) {
         Account *a = &accounts[i];
         if (i) fputc(',', out);
         fprintf(out, "{\"account_id\":\"%s\",\"user_id\":%d,\"account_hash_prefix\":\"%s\","
-                     "\"label\":\"%s\",\"openable\":%s,\"env_path\":\"%s\","
+                     "\"label\":", a->id, a->user_id, a->hash_prefix);
+        json_string(out, a->label);
+        fputs(",\"nickname\":", out); json_string(out, a->nickname);
+        fputs(",\"wechat_id\":", out); json_string(out, a->wechat_id);
+        fputs(",\"wxid\":", out); json_string(out, a->wxid);
+        fprintf(out, ",\"openable\":%s,\"env_path\":\"%s\","
                      "\"pending_file\":\"%s\",\"trigger_file\":\"%s\",\"query_dir\":\"%s\","
                      "\"export_dir\":\"%s\",\"source_present\":true}",
-                a->id, a->user_id, a->hash_prefix, a->label,
                 a->openable ? "true" : "false", a->env_path, a->pending,
                 a->trigger, a->query_dir, a->export_dir);
     }

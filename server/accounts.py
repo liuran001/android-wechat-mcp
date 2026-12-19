@@ -42,6 +42,9 @@ class AccountContext:
     export_dir: Path
     voice_cache: Path
     aliases: tuple[str, ...] = ()
+    nickname: str = ""
+    wechat_id: str = ""
+    wxid: str = ""
     live: LiveSync | None = None
     native: NativeQueryClient | None = None
     media: MediaResolver | None = None
@@ -113,6 +116,9 @@ class AccountRegistry:
                 export_dir=export_dir,
                 voice_cache=voice_cache,
                 aliases=tuple(str(x) for x in raw.get("aliases", []) if ACCOUNT_ID.fullmatch(str(x))),
+                nickname=str(raw.get("nickname") or ""),
+                wechat_id=str(raw.get("wechat_id") or ""),
+                wxid=str(raw.get("wxid") or ""),
             )
             self._contexts[account_id] = context
             self._aliases[account_id] = account_id
@@ -176,12 +182,16 @@ class AccountRegistry:
             key = f"{context.user_id}:{context.account_hash[:8]}"
             configured_keys.add(key)
             live = context.live.status() if context.live and context.db_path.exists() else {"watcher_status": "unknown"}
+            discovered_row = discovered.get(key, {})
             result.append({
                 "account_id": context.account_id,
                 "aliases": list(context.aliases),
                 "user_id": context.user_id,
                 "account_hash": context.account_hash,
                 "label": context.label,
+                "nickname": discovered_row.get("nickname") or context.nickname,
+                "wechat_id": discovered_row.get("wechat_id") or context.wechat_id,
+                "wxid": discovered_row.get("wxid") or context.wxid,
                 "configured": True,
                 "index_ready": context.db_path.is_file(),
                 "db_path": str(context.db_path),
@@ -199,6 +209,9 @@ class AccountRegistry:
                 "user_id": row.get("user_id"),
                 "account_hash": row.get("account_hash_prefix", row.get("account_hash", "")),
                 "label": row.get("label") or row.get("user_label") or f"Android 用户 {row.get('user_id')}",
+                "nickname": row.get("nickname") or "",
+                "wechat_id": row.get("wechat_id") or "",
+                "wxid": row.get("wxid") or "",
                 "configured": False,
                 "index_ready": False,
                 "source_present": row.get("source_present", False),

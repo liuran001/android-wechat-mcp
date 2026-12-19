@@ -28,6 +28,9 @@ def main() -> None:
             rows.append({
                 "id": "default",
                 "label": row.get("label") or "主用户当前账号",
+                "nickname": row.get("nickname") or "",
+                "wechat_id": row.get("wechat_id") or "",
+                "wxid": row.get("wxid") or "",
                 "user_id": user_id,
                 "account_hash": row.get("account_hash_prefix", ""),
                 "db_path": "wechat_index.db",
@@ -42,6 +45,9 @@ def main() -> None:
             rows.append({
                 "id": account_id,
                 "label": row.get("label") or account_id,
+                "nickname": row.get("nickname") or "",
+                "wechat_id": row.get("wechat_id") or "",
+                "wxid": row.get("wxid") or "",
                 "user_id": user_id,
                 "account_hash": row.get("account_hash_prefix", ""),
                 "db_path": f"accounts/{account_id}/wechat_index.db",

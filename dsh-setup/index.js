@@ -89,7 +89,7 @@ async function importAccounts() {
 async function discover(ctx, exec) {
   await copyNativeTools()
   await runPhone(ctx, exec, [
-    'mkdir -p /data/local/tmp/wechat-mcp',
+    'mkdir -p /data/local/tmp/wechat-mcp;',
     'for b in wxlive wxquery wxexport wxaccounts; do',
     'cp /sdcard/Download/DSH-Go/wechat-mcp/pkg/bin/$b /data/local/tmp/wechat-mcp/$b;',
     'chmod 700 /data/local/tmp/wechat-mcp/$b; done;',

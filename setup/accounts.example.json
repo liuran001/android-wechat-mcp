@@ -3,6 +3,9 @@
     {
       "id": "default",
       "label": "主用户当前账号",
+      "nickname": "",
+      "wechat_id": "",
+      "wxid": "",
       "user_id": 0,
       "account_hash": "",
       "db_path": "wechat_index.db",

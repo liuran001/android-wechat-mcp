@@ -705,6 +705,10 @@ def get_status(account: str = "") -> str:
             "ready": True,
             "account_id": context.account_id,
             "android_user_id": context.user_id,
+            "label": context.label,
+            "nickname": context.nickname,
+            "wechat_id": context.wechat_id,
+            "wxid": context.wxid,
             "read_only": True,
             "snapshot_built_at": meta.get("built_at", ""),
             "schema_version": meta.get("schema_version", "1"),
@@ -756,7 +760,7 @@ def get_status(account: str = "") -> str:
 @mcp.tool(structured_output=False)
 @_safe_tool
 def list_wechat_accounts() -> str:
-    """列出本机 Android 用户/分身中的微信账号，以及各账号的索引和读取器状态。"""
+    """列出本机 Android 用户/分身中的微信账号、昵称/微信号，以及各账号的索引和读取器状态。"""
     discovery = None
     discovery_error = ""
     try:

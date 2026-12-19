@@ -185,7 +185,7 @@ When you see this, tell the user that initialization is required; do not silentl
 
 ## 4. Verification checklist
 
-- `mcp__wechat__list_wechat_accounts()` shows configured accounts and `index_ready=true`.
+- `mcp__wechat__list_wechat_accounts()` shows configured accounts, `nickname`/`wechat_id`/`wxid` when available, and `index_ready=true`.
 - `mcp__wechat__get_status()` shows `ready=true`, `watcher_status=healthy`, `pending_at_source=0`.
 - `mcp__wechat__search_messages("keyword", limit=1)` returns without error.
 - `mcp__wechat__export_chat(..., limit=1)` reports `has_more`/`next_offset` correctly.

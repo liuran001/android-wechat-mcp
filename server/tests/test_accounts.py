@@ -19,19 +19,25 @@ class AccountRegistryTest(unittest.TestCase):
             root = Path(root_text)
             config = root / "accounts.json"
             config.write_text(json.dumps({"accounts": [
-                {"id": "default", "user_id": 0, "account_hash": "mainhash", "db_path": str(root / "main.db"), "aliases": ["main"]},
+                {"id": "default", "user_id": 0, "account_hash": "mainhash", "db_path": str(root / "main.db"), "aliases": ["main"], "nickname": "合成主号", "wechat_id": "main_wechat_id"},
                 {"id": "u999-abc", "user_id": 999, "account_hash": "abc", "db_path": str(root / "clone.db"), "aliases": ["clone"]},
             ]}), encoding="utf-8")
             with patch("accounts.os.environ.get", side_effect=lambda key, default=None: str(config) if key == "WECHAT_ACCOUNTS_CONFIG" else default):
                 registry = AccountRegistry(root / "main.db")
             self.assertEqual(registry.get("clone").account_id, "u999-abc")
             discovery = {"accounts": [
-                {"account_id": "u0-mainhash", "user_id": 0, "account_hash_prefix": "mainhash", "openable": True, "source_present": True},
-                {"account_id": "u999-abc", "user_id": 999, "account_hash_prefix": "abc", "openable": True, "source_present": True},
+                {"account_id": "u0-mainhash", "user_id": 0, "account_hash_prefix": "mainhash", "openable": True, "source_present": True, "nickname": "合成主号", "wechat_id": "main_wechat_id", "wxid": "wxid_main"},
+                {"account_id": "u999-abc", "user_id": 999, "account_hash_prefix": "abc", "openable": True, "source_present": True, "nickname": "合成分身", "wechat_id": "clone_wechat_id", "wxid": "wxid_clone"},
                 {"account_id": "u999-other", "user_id": 999, "account_hash_prefix": "other", "openable": False, "source_present": True},
             ]}
             status = registry.status(discovery)
             self.assertEqual(len(status), 3)
+            main = next(row for row in status if row["account_id"] == "default")
+            clone = next(row for row in status if row["account_id"] == "u999-abc")
+            self.assertEqual(main["nickname"], "合成主号")
+            self.assertEqual(main["wechat_id"], "main_wechat_id")
+            self.assertEqual(clone["nickname"], "合成分身")
+            self.assertEqual(clone["wxid"], "wxid_clone")
             self.assertFalse(next(row for row in status if row["account_hash"] == "other")["openable"])
 
 
